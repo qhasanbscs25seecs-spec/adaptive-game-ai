@@ -32,12 +32,21 @@ A self-built arena game (Python, pygame-ce), with no external assets.
 - Goal: survive as long as possible. 
  
 **Logged features (per session):**
-- Attacks per minute and hit rate
-- Share of time spent defending
-- Average distance kept from enemies
-- Damage taken per minute
 - Movement per second
- 
+- Shots fired per second
+- Shots hit / shots fired
+- Shots missed
+- Percentage of time blocking
+- Average distance from enemies
+- Distance moved per second
+- Percentage of time stationary
+- Percentage of time near edges
+- Damage taken per second
+- Kills per second
+- Survival time
+- Current health
+
+
 **Data:** gameplay sessions recorded by the team, friends (human playtests) and scripted bots. Stored in `data/`. Released under the MIT license of this repository.
  
 ## 4. Game Modes Compared
