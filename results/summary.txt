@@ -1,0 +1,71 @@
+Held-out scripted bots, matched by style and seed. Survival includes capped sessions.
+
+Accuracy is mean per-session resolved hit rate. Pooled accuracy weights by resolved shots.
+
+      duration  damage  blocked    kills  accuracy  sessions  windows  balance_pct  capped  pooled_accuracy
+mode                                                                                                       
+A      159.029  25.250   117.75  107.888     0.620        80     1262       96.355      60            0.476
+B      153.756  26.625   104.00  120.825     0.652        80     1221       96.396      60            0.519
+C      156.679  27.250   117.50  123.225     0.656        80     1243       96.380      60            0.534
+
+Balance counts complete 10 s windows with (0, 15) HP loss, inclusive.
+
+Fixed mode · offline detection
+
+Raw accuracy 100.00% over 1102 predictions.
+
+            size  mean
+bot                   
+Aggressive   320   1.0
+Defensive    142   1.0
+Evasive      320   1.0
+Camping      320   1.0
+
+predicted   Aggressive  Defensive  Evasive  Camping
+bot                                                
+Aggressive         320          0        0        0
+Defensive            0        142        0        0
+Evasive              0          0      320        0
+Camping              0          0        0      320
+
+Equal-session accuracy 100.00% among 80 eligible runs. Macro F1 1.000.
+
+first correct, mean 30.00 seconds among detected runs. Never detected 0/80.
+
+stable correct, mean 40.00 seconds among detected runs. Never detected 0/80.
+
+Style-aware mode · live detection
+
+Raw accuracy 98.43% over 1083 predictions.
+
+            size   mean
+bot                    
+Aggressive   320  1.000
+Defensive    123  1.000
+Evasive      320  0.981
+Camping      320  0.966
+
+predicted   Aggressive  Defensive  Evasive  Camping
+bot                                                
+Aggressive         320          0        0        0
+Defensive            0        123        0        0
+Evasive              6          0      314        0
+Camping             11          0        0      309
+
+Equal-session accuracy 98.67% among 80 eligible runs. Macro F1 0.987.
+
+first correct, mean 30.00 seconds among detected runs. Never detected 0/80.
+
+stable correct, mean 40.00 seconds among detected runs. Never detected 0/80.
+
+Checks passed for 80 calibration and 240 held-out sessions. No shared seeds or session IDs. Replayed 1083 live predictions. Verified scaler, fitted centers, timing, resolved shots and confirmed labels.
+
+Windows overlap. Longer runs contribute more predictions. Stable time means first correct two-vote label.
+
+Balance includes zero damage and cannot establish enjoyment. Comparisons are descriptive.
+
+These are scripted archetypes. Bot accuracy cannot establish human accuracy.
+
+No completed human playtests recorded.
+
+No human survey ratings available.
