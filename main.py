@@ -97,10 +97,11 @@ class App:
         keys = pg.key.get_pressed()
         move = V(keys[pg.K_d]-keys[pg.K_a], keys[pg.K_s]-keys[pg.K_w])
         shoot, _, guard = pg.mouse.get_pressed()
+        reload = keys[pg.K_r]
         self.accumulator += min(dt, .15)
         while self.accumulator + 1e-10 >= s.DT:
             aim = V(pg.mouse.get_pos())-self.game.pos
-            self.game.step(Controls(move, aim, shoot, guard))
+            self.game.step(Controls(move, aim, shoot, guard, reload))
             self.view.effects(self.game.events)
             self.accumulator = max(0, self.accumulator-s.DT)
             if not self.game.hp:
@@ -166,15 +167,16 @@ class App:
         elif self.state == "help":
             for i, (label, detail) in enumerate([
                     ("WASD", "Move in eight directions. Aim with the mouse."),
-                    ("Hold left click", "Fire at the cursor. Each hit deals one damage."),
+                    ("Hold left click", f"Fire every {s.FIRE_DELAY:g} s. Each magazine holds {s.MAGAZINE_SIZE} rounds."),
+                    ("R", f"Reload in {s.RELOAD_TIME:g} seconds. Automatic when empty."),
                     ("Hold right click", "Block damage. Release to shoot or move faster."),
                     ("Shield break", "Avoid contact until the blue meter refills."),
                     ("Red diamond", "One hit. Fast melee attacks."),
                     ("Purple hexagon", "Three hits. Heavy melee attacks."),
-                    ("Every 30 seconds", "A new wave begins. Survive as long as you can."),
+                    (f"Every {s.WAVE} seconds", "A new wave begins. Survive as long as you can."),
                     ("Esc  /  F3", "Pause  /  Show AI data outside blind trials.")]):
-                if i in (4, 5):
-                    enemy(self.screen, V(247,185+i*46), "grunt" if i==4 else "brute", 13 if i==4 else 17)
+                if i in (5, 6):
+                    enemy(self.screen, V(247,185+i*46), "grunt" if i==5 else "brute", 13 if i==5 else 17)
                 text(label, 276, 185+i*46, 25, s.CYAN)
                 text(detail, 505, 185+i*46, 25)
             self.button("menu", "Back", 460, 597)

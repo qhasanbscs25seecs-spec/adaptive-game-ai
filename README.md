@@ -16,7 +16,7 @@ For a game developer, that leaves two decisions. How much pressure should the ne
 
 **Our research question** is whether a game can adapt to both player performance and playstyle, and whether players find that experience more enjoyable or fair than simpler difficulty systems.
 
-We tested the first part with scripted players. The live model correctly identified the intended style in **1,066 of 1,083 held-out windows (98.43%)**. The three modes produced very similar balance scores. Answering the question about enjoyment and fairness requires human playtests.
+We tested the first part with scripted players. The live model correctly identified the intended style in **91 of 191 held-out windows (47.64%)**. The two adaptive modes produced almost identical balance scores. Answering the question about enjoyment and fairness requires human playtests.
 
 ## 2. AI technique
 
@@ -56,7 +56,7 @@ For enemy distance, we skip frames with no enemies. If an entire window has no e
 
 ### How we trained and named the clusters
 
-1. We collected fixed-mode gameplay and extracted **543 complete 30-second windows** from 80 training sessions.
+1. We collected fixed-mode gameplay and extracted **242 complete 30-second windows** from 63 of the 80 training sessions. The other 17 ended before the first window was complete.
 2. We fitted scikit-learn's `StandardScaler` on the training features. Movement speed can reach 240 pixels per second, while blocking ranges from 0 to 1. Scaling prevents differences in units from dominating the distance calculation.
 3. We fitted `KMeans` with four clusters, 25 initialisations and random seed 42. During fitting, the algorithm saw only the six standardised features.
 4. We counted how often each training bot appeared in each cluster. Cluster IDs have no inherent meaning, so we checked all 24 one-to-one assignments of four names to four clusters and selected the assignment with the most training matches.
@@ -66,10 +66,10 @@ The bot labels help us **name** the clusters after fitting and **score** predict
 
 | Cluster in the supplied model | Assigned style | Distinguishing training behaviour |
 |---|---|---|
-| 0 | Camping | Stationary for 99.6% of the window |
-| 1 | Evasive | Moved at 240 px/s and maintained the greatest average enemy distance |
-| 2 | Aggressive | Fired 4 shots per second |
-| 3 | Defensive | Blocked for 77.2% of the window |
+| 0 | Aggressive | Fired most often at 1.03 shots per second and stayed closest to enemies |
+| 1 | Evasive | Moved fastest at 215.6 px/s and spent 3.3% of the window stationary |
+| 2 | Defensive | Blocked for 68.5% of the window |
+| 3 | Camping | Spent 28.3% of the window stationary and kept the greatest average distance from enemies |
 
 The plot projects the six standardised features onto two principal components for visualisation. The game uses all six features for prediction.
 
@@ -79,7 +79,7 @@ The plot projects the six standardised features onto two principal components fo
 
 ## 3. Environment and data collection
 
-We built a single-screen, 1280 × 720 arena. The player starts with 100 health and 100 shield points. Each wave lasts 30 seconds, and enemies that survive a wave remain in play. The goal is to survive as long as possible.
+We built a single-screen, 1280 × 720 arena. The player starts with 100 health and 100 shield points. The magazine holds 20 rounds. Holding the fire button shoots once every 0.25 seconds. Reloading takes 3 seconds and starts automatically when the magazine is empty. Each wave lasts 20 seconds, and enemies that survive a wave remain in play. The goal is to survive as long as possible.
 
 | Enemy | Health | Base speed | Damage per hit | Points |
 |---|---:|---:|---:|---:|
@@ -90,16 +90,16 @@ The game chooses spawn locations at least 200 pixels from the player. A warning 
 
 ### How we generated the dataset
 
-The dataset comes from our own simulation. We wrote four bot policies that supply movement, aim, fire and block inputs to the same [game loop](game.py) used by human players. Bots choose actions every six simulation steps. The simulation advances at 60 steps per second, including when it runs without graphics.
+The dataset comes from our own simulation. We wrote four bot policies that supply movement, aim, fire, block and reload inputs to the same [game loop](game.py) used by human players. Bots choose actions every six simulation steps. The simulation advances at 60 steps per second, including when it runs without graphics.
 
 | Bot | Behaviour |
 |---|---|
-| Aggressive | Fires continuously, approaches the nearest enemy and backs away at close range |
+| Aggressive | Tries to fire every 0.3 seconds, approaches the nearest enemy and backs away at close range |
 | Defensive | Raises the shield frequently, monitors shield capacity and shoots at nearby enemies |
-| Evasive | Retreats at an angle, turns away from arena boundaries and shoots from a distance |
-| Camping | Moves to a preferred position, stays near it and shoots approaching enemies |
+| Evasive | Retreats at an angle when enemies get close, turns away from arena boundaries and shoots from a distance |
+| Camping | Returns to a preferred position, fires at approaching enemies and retreats when they get close |
 
-A random seed controls variation in aim, movement preferences and spawn choices. Each bot follows the same health, shield, movement and combat rules as a human player.
+All four bots can block at close range and reload early when the nearest enemy is over 210 pixels away or the arena is clear. A random seed controls variation in aim, movement preferences and spawn choices. Each bot follows the same health, shield, movement and combat rules as a human player.
 
 | Dataset | Modes | Seeds | Calculation | Sessions | Time limit |
 |---|---|---|---|---:|---:|
@@ -134,7 +134,7 @@ Mode A is the experimental control. **Mode B is the main baseline** because comp
 
 ### How the performance rule works
 
-The first wave starts with a spawn interval of 1.8 seconds and a 20% brute probability. The interval falls by 0.15 seconds per wave through wave five, then by 0.075 seconds per wave until it reaches the lower bound.
+The first wave starts with a spawn interval of 1.6 seconds and a 20% brute probability. The interval falls by 0.12 seconds per wave through wave five, then by 0.075 seconds per wave until it reaches the lower bound.
 
 In B and C, the controller evaluates the following rules in order.
 
@@ -145,7 +145,7 @@ In B and C, the controller evaluates the following rules in order.
 | At least four kills, at most 5 HP lost and at least 55% shooting accuracy | Increase pressure |
 | Any other outcome | Hold pressure steady |
 
-Pressure moves in steps of 0.25 between −1 and +1. The game recalculates difficulty from the wave baseline each time. Spawn intervals stay between 0.45 and 3.5 seconds, speed multipliers between 0.7 and 1.6, and brute probability between 10% and 65%.
+Pressure moves in steps of 0.25 between −1 and +1. The game recalculates difficulty from the wave baseline each time. Spawn intervals stay between 0.40 and 3.5 seconds, speed multipliers between 0.7 and 1.6, and brute probability between 10% and 65%.
 
 ### What Mode C adds
 
@@ -189,7 +189,8 @@ The remaining examples use `python` for the interpreter with the dependencies in
 |---|---|
 | WASD | Move |
 | Mouse | Aim |
-| Hold left mouse button | Fire |
+| Hold left mouse button | Fire up to four shots per second from a 20-round magazine |
+| R | Reload manually in 3 seconds. Empty magazines reload automatically |
 | Hold right mouse button | Block incoming damage at reduced movement speed |
 | Esc | Pause or resume |
 | F3 | Toggle live AI diagnostics outside blind testing |
@@ -260,17 +261,19 @@ We scored the model twice. First, we applied it offline to held-out Mode A sessi
 
 | Metric | A · Offline replay | C · Live detection |
 |---|---:|---:|
-| Correct raw predictions | 1,102 / 1,102 | 1,066 / 1,083 |
-| Window accuracy | 100.00% | 98.43% |
-| Mean accuracy across sessions | 100.00% | 98.67% |
-| Macro F1 | 1.000 | 0.987 |
-| Mean time to first correct prediction | 30 s | 30 s |
-| Mean time to first correct confirmed style | 40 s | 40 s |
-| Sessions without a correct detection | 0 / 80 | 0 / 80 |
+| Correct raw predictions | 110 / 240 | 91 / 191 |
+| Window accuracy | 45.83% | 47.64% |
+| Mean accuracy across sessions | 55.82% | 58.06% |
+| Macro F1 | 0.544 | 0.581 |
+| Mean time to first correct prediction | 37.21 s | 34.41 s |
+| Mean time to first correct confirmed style | 55.50 s | 45.26 s |
+| Sessions without a correct detection | 19 / 80 | 21 / 80 |
 
 ![Mode C confusion matrix with intended bot styles in rows and predicted styles in columns](results/confusion.png)
 
-All 17 live errors were predictions of aggressive play. Six came from the evasive bot and eleven from the camping bot. The model correctly recognised all 320 aggressive windows and all 123 defensive windows.
+The most common error was mistaking aggressive play for evasive play. This accounted for 48 of the 100 live errors. The model correctly recognised all 13 defensive windows, but those came from just 10 sessions.
+
+The session averages cover the 67 runs in A and 65 in C that reached 30 seconds. Detection times include only runs that reached the corresponding milestone. In C, 59 of 80 runs had at least one correct prediction, and 19 had a correct confirmed style.
 
 [Per-style precision, recall and F1](results/classification.csv) · [Live predictions](results/predictions.csv) · [Offline confusion matrix](results/fixed_confusion.png)
 
@@ -280,16 +283,16 @@ Each column summarises 80 held-out bot sessions. We report session means for the
 
 | Metric | A · Fixed | B · Rule-based | C · Style-aware |
 |---|---:|---:|---:|
-| Survival time (s) | 159.03 | 153.76 | 156.68 |
-| Enemies defeated | 107.89 | 120.83 | 123.22 |
-| Health lost (HP) | 25.25 | 26.62 | 27.25 |
-| Damage blocked (HP) | 117.75 | 104.00 | 117.50 |
-| Shooting accuracy | 62.03% | 65.18% | 65.64% |
-| Balance score | 96.35% | 96.40% | 96.38% |
-| Complete 10-second windows | 1,262 | 1,221 | 1,243 |
-| Sessions reaching 180 seconds | 60 | 60 | 60 |
+| Survival time (s) | 54.97 | 49.45 | 48.49 |
+| Enemies defeated | 30.43 | 27.05 | 26.33 |
+| Health lost (HP) | 100.00 | 100.00 | 100.00 |
+| Damage blocked (HP) | 288.13 | 271.25 | 262.63 |
+| Shooting accuracy | 98.89% | 98.94% | 98.93% |
+| Balance score | 74.44% | 72.88% | 72.86% |
+| Complete 10-second windows | 399 | 354 | 350 |
+| Sessions reaching 180 seconds | 0 | 0 | 0 |
 
-Compared with the rule-based baseline, bots in Mode C survived **2.92 seconds longer** and defeated **2.4 more enemies** per run on average. Mode A had the longest mean survival. The balance scores differed by less than 0.05 percentage points across all three modes.
+Compared with the rule-based baseline, bots in Mode C survived **0.96 seconds less** and defeated **0.73 fewer enemies** per run on average. Mode A had the longest mean survival. The balance scores for B and C differed by about 0.02 percentage points.
 
 [Full evaluation summary](results/summary.txt) · [Results by strategy](results/by_style.csv) · [Paired differences](results/paired_differences.csv) · [Spawn intervals over time](results/difficulty.png)
 
@@ -297,22 +300,24 @@ Compared with the rule-based baseline, bots in Mode C survived **2.92 seconds lo
 
 ### What the averages hide
 
-The defensive bot accounts for the entire difference in mean survival between modes. The other three strategies reached the 180-second limit in every evaluation run. The defensive bot survived an average of 96.12 seconds in A, 75.02 in B and 86.72 in C. This makes the effect of the time limit particularly important when interpreting the overall ranking.
+The largest survival difference between B and C came from the camping bot. It survived an average of 59.40 seconds in B and 55.97 seconds in C. The aggressive bot lasted slightly longer in C, while the defensive bot recorded identical survival times in all 20 matched runs. All 240 evaluation runs ended before the time limit.
+
+Only 38 of the 80 Mode C runs produced two consecutive matching predictions. In the other 42 runs, the controller used the same performance rule as B throughout. This limits how much the overall averages can tell us about the effect of style adjustments.
 
 A higher kill count also has more than one explanation. A controller that spawns enemies faster gives the player more opportunities to score. We therefore interpret kills alongside survival, damage and the recorded spawn intervals.
 
 ### A prediction error the controller caught
 
-In Mode C, the camping bot with seed `20005` received an **Aggressive** prediction at 150 seconds. Its confirmed style remained **Camping** because the new prediction had yet to repeat. This example shows why we log both values. The confirmation rule filters isolated errors, but it also delays recognition when a player genuinely changes tactics.
+In Mode C, the aggressive bot with seed `20009` received an **Evasive** prediction at 60 seconds. Its confirmed style remained **Aggressive** because the new prediction had yet to repeat. At 70 seconds the model predicted **Aggressive** again. This example shows why we log both values. The confirmation rule filters isolated errors, but it also delays recognition when a player genuinely changes tactics.
 
 [Inspect the recorded example in predictions.csv](results/predictions.csv)
 
 ### Limits and next steps
 
 - **Scripted behaviour.** The test seeds are new, but the bot policies are the same ones used during training. A person may combine strategies or switch between them within one window.
-- **Overlapping observations.** Adjacent style windows share two-thirds of their gameplay. The 1,083 live predictions come from 80 runs and should not be treated as 1,083 independent trials.
-- **Balance metric.** A completely uneventful interval earns the same credit as one in which the player loses 15 HP. This helps explain why all three scores are near 96%.
-- **Model design.** Four clusters and the style-specific responses were design choices. We would compare other cluster counts and window lengths, then test the most promising configurations with players.
+- **Overlapping observations.** Adjacent style windows share two-thirds of their gameplay. The 191 live predictions come from 65 eligible runs and should not be treated as 191 independent trials.
+- **Balance metric.** A completely uneventful interval earns the same credit as one in which the player loses 15 HP. In Mode C, 225 of 350 complete intervals had no health loss.
+- **Model design.** The cluster named Evasive contained 51 aggressive windows and 26 evasive windows in training. The one-to-one naming rule maximises total matches across the four clusters, so a cluster’s assigned name can differ from its most frequent bot. We would compare other cluster counts and window lengths, then test the most promising configurations with players.
 - **Player experience.** We have yet to collect human survey responses. Our next experiment would compare B and C within the same participants, with mode names hidden and order rotated. Fairness, engagement and frustration would help establish whether recognising playstyle improves the experience.
 
 ## 9. Team contributions

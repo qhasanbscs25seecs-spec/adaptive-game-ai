@@ -1,14 +1,14 @@
-80 training sessions, 543 rolling windows
+80 training sessions, 63 with rolling windows, 242 rolling windows
 Centroids in original units
         style  shots_s  blocking  distance_norm  movement_s  stationary   edge
-0     Camping    1.499    -0.000          0.279       0.962       0.996  0.000
-1     Evasive    1.703    -0.000          0.341     240.000      -0.000  0.299
-2  Aggressive    4.000    -0.000          0.252     108.744       0.540  0.001
-3   Defensive    0.870     0.772          0.102      84.994       0.107  0.576
+0  Aggressive    1.035     0.155          0.086     188.154       0.081  0.666
+1     Evasive    0.923     0.079          0.106     215.610       0.033  0.389
+2   Defensive    0.488     0.685          0.096     102.069       0.265  0.714
+3     Camping    0.662     0.046          0.134     159.738       0.283  0.285
 Training bot counts by cluster
 col_0  Aggressive  Camping  Defensive  Evasive
 row_0                                         
-0               0      140          0        0
-1               0        0          0      140
-2             140        0          0        0
-3               0        0        123        0
+0              58       34          0       12
+1              51       31          0       26
+2               0        0          8        0
+3               1       21          0        0

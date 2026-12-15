@@ -1,5 +1,5 @@
 bot,Aggressive,Defensive,Evasive,Camping
-Aggressive,320,0,0,0
-Defensive,0,123,0,0
-Evasive,6,0,314,0
-Camping,11,0,0,309
+Aggressive,32,0,48,1
+Defensive,0,13,0,0
+Evasive,8,0,27,0
+Camping,19,0,24,19

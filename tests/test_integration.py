@@ -59,7 +59,7 @@ class Integration(unittest.TestCase):
             if game.enemies:
                 self.assertGreaterEqual(game.enemies.pop().pos.distance_to(game.pos), s.SAFE_DISTANCE)
                 arrivals.append(tick)
-        self.assertEqual(arrivals, [45, 72, 99, 126])
+        self.assertEqual(arrivals, [45, 69, 93, 117, 141])
 
     def test_approaching_a_warning_does_not_cancel_arrival(self):
         for mode in "ABC":
@@ -82,9 +82,39 @@ class Integration(unittest.TestCase):
 
     def test_opening_spawn_ramp(self):
         ai = Director("A", None)
-        for wave, interval in enumerate([1.8, 1.65, 1.5, 1.35, 1.2, 1.125], 1):
+        for wave, interval in enumerate([1.6, 1.48, 1.36, 1.24, 1.12, 1.045], 1):
             ai.parameters(wave)
             self.assertAlmostEqual(ai.interval, interval)
+
+
+    def test_magazine_cooldown_manual_and_automatic_reload(self):
+        g = Game("A", 23, logging=False)
+        self.assertEqual(g.ammo, 20)
+        g.spawn_timer = 10000
+        fire = Controls(V(), V(1, 0), True)
+        # The first shot is immediate, then 19 more follow at 0.25 s intervals.
+        for _ in range(1 + 19 * (s.FPS // 4)):
+            g.step(fire)
+        self.assertEqual(g.total["shots"] + g.current["shots"], s.MAGAZINE_SIZE)
+        self.assertEqual(g.ammo, 0)
+        self.assertAlmostEqual(g.reload, s.RELOAD_TIME, places=5)
+        for _ in range(3*s.FPS-1):
+            g.step(fire)
+            self.assertEqual(g.ammo, 0)
+        g.step(fire)
+        self.assertEqual(g.reload, 0)
+        self.assertEqual(g.ammo, 19)
+        self.assertEqual(g.total["shots"] + g.current["shots"], 21)
+        g.step(fire)
+        self.assertEqual(g.ammo, 19)
+
+        manual = Game("A", 24, logging=False)
+        manual.step(fire)
+        manual.step(Controls(V(), V(1, 0), reload=True))
+        self.assertAlmostEqual(manual.reload, s.RELOAD_TIME-s.DT)
+        for _ in range(3*s.FPS-1):
+            manual.step(Controls(V(), V(1, 0)))
+        self.assertEqual(manual.ammo, 20)
 
     def test_group_spreads_while_pursuing(self):
         game = Game("A", 0, logging=False)
@@ -109,7 +139,7 @@ class Integration(unittest.TestCase):
         for ai in [fixed, rules, style]:
             for _ in range(2):
                 ai.evaluate(recent, vector, 100, 2)
-        self.assertAlmostEqual(fixed.interval, 1.65)
+        self.assertAlmostEqual(fixed.interval, 1.48)
         self.assertLess(rules.interval, fixed.interval)
         self.assertEqual(style.interval, rules.interval)
         self.assertGreater(style.brute, rules.brute)
