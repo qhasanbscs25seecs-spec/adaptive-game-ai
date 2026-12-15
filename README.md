@@ -317,11 +317,12 @@ In Mode C, the camping bot with seed `20005` received an **Aggressive** predicti
 
 ## 9. Team contributions
 
-Abdullah Hammad (553063) and Qarib Hasan (543318) defined the project around a shared survival arena, a performance-based baseline and a style-aware controller. The team specified the gameplay mechanics, the behaviours to measure and the comparison between the three modes.
+**Abdullah Hammad: **Project idea, initial game design, core gameplay mechanics and loop, graphics, and documentation.
+**Qarib Hasan:** AI implementation, including k-means. Bots implementation for testing, and implementing graphing for final results.
 
 ## 10. Credits and references
 
-We used OpenAI ChatGPT/Codex to assist with implementation, tests, bot scripts, experimental runs, analysis and documentation. The project uses pygame-ce for the game, NumPy for numerical work and sound generation, scikit-learn for clustering and PCA, joblib for model storage, pandas for analysis and Matplotlib for figures. The game draws its artwork procedurally and generates its own sound effects.
+We used ChatGPT to assist with implementation. The project uses pygame-ce for the game, NumPy for numerical work and sound generation, scikit-learn for clustering and PCA, joblib for model storage, pandas for analysis and Matplotlib for figures. The game draws its artwork procedurally and generates its own sound effects.
 
 ### Related work
 
