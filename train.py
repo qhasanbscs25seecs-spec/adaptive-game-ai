@@ -43,8 +43,7 @@ def main():
                      seeds=sorted(set(runs.seed)), sessions=list(runs.session),
                      history=s.HISTORY, step=s.WINDOW), temporary)
     temporary.replace(s.MODEL)
-    report = (f"{len(runs)} training sessions, {data.session.nunique()} with rolling windows, "
-              f"{len(x)} rolling windows\n"
+    report = (f"{data.session.nunique()} training sessions, {len(x)} rolling windows\n"
               f"Centroids in original units\n{centers.round(3).to_string()}\n"
               f"Training bot counts by cluster\n{counts.to_string()}\n")
     print(report)

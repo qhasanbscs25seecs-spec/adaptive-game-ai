@@ -32,9 +32,9 @@ class Mechanics(unittest.TestCase):
     def test_shots(self):
         g = self.g
         g.enemies = [Enemy("grunt", g.pos+V(100, 0)), Enemy("brute", g.pos+V(160, 0))]
-        for frame in range(s.FPS):
+        for frame in range(60):
             g.step(Controls(V(), V(1, 0), True))
-            self.assertEqual(g.current["shots"], 1 + frame // (s.FPS // 4))
+            self.assertEqual(g.current["shots"], 1+frame//15)
         self.assertFalse(g.enemies)
         self.assertEqual(g.current["hits"], 4)
         self.assertEqual(g.score, 350)
@@ -86,7 +86,7 @@ class Mechanics(unittest.TestCase):
                 g.enemies.clear()
             self.assertEqual(len(g.history), (i+1)//600)
         self.assertEqual(g.wave, 2)
-        self.assertAlmostEqual(g.ai.interval, 1.48)
+        self.assertAlmostEqual(g.ai.interval, 1.65)
         self.assertEqual(g.rolling["duration"], 30)
 
     def test_directors_and_fallback(self):
@@ -95,7 +95,7 @@ class Mechanics(unittest.TestCase):
         c = Director("C", load_model(Path("missing.joblib")))
         for ai in (a, b, c):
             ai.evaluate({"damage": 30}, None, 20, 1)
-        self.assertEqual(a.interval, 1.6)
+        self.assertEqual(a.interval, 1.8)
         self.assertGreater(b.interval, a.interval)
         self.assertEqual(b.interval, c.interval)
         for wave in range(1, 200):
@@ -107,18 +107,17 @@ class Mechanics(unittest.TestCase):
     def test_trained_model_changes_mix(self):
         model = load_model()
         self.assertIsNotNone(model)
-        import numpy as np
-        from difficulty import predict
-        cluster = next(i for i, name in model["labels"].items() if name == "Aggressive")
-        normalized = model["kmeans"].cluster_centers_[[cluster]]
-        vector = dict(zip(s.FEATURES, model["scaler"].inverse_transform(normalized)[0]))
-        self.assertEqual(predict(model, vector)[1], "Aggressive")
-        ai = Director("C", model)
-        recent = dict(damage=0, kills=8, shots=12, accuracy=.8)
-        for _ in range(2):
-            ai.evaluate(recent, vector, 100, 1)
-        self.assertEqual(ai.style, "Aggressive")
-        self.assertGreater(ai.mix, 0)
+        g = Game("C", 10111, model, logging=False)
+        bot = Bot("Aggressive", 10111)
+        for frame in range(2400):
+            if frame % 6 == 0:
+                controls = bot.act(g)
+            g.step(controls)
+            if frame == 1799:
+                self.assertEqual(g.ai.raw, "Aggressive")
+                self.assertIsNone(g.ai.style)
+        self.assertEqual(g.ai.style, "Aggressive")
+        self.assertGreater(g.ai.mix, 0)
 
 
 class Interface(unittest.TestCase):

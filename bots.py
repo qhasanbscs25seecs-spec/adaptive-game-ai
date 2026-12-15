@@ -16,9 +16,6 @@ class Bot:
         self.bias = self.rng.uniform(.85, 1.15)
         self.home = V(self.rng.uniform(330, 950), self.rng.uniform(205, 515))
         self.turn = self.rng.choice([-1, 1])
-        self.trigger = False
-        self.trigger_period = {"Aggressive": 18, "Defensive": 30,
-                               "Evasive": 24}.get(style, 24)
 
     def act(self, game):
         nearest = min(game.enemies, key=lambda e: e.pos.distance_squared_to(game.pos), default=None)
@@ -26,42 +23,29 @@ class Bot:
         distance = delta.length() if nearest else 2000
         toward = delta.normalize() if delta.length_squared() else V(1, 0)
         aim = toward.rotate(self.rng.gauss(0, 2.3*self.bias))
-        shoot, guard = False, False
-        # Tap the trigger at a bot-specific cadence rather than holding it.
-        self.trigger = game.ticks % self.trigger_period < 6
-
+        shoot, guard = bool(nearest), False
         move = V()
         if self.style == "Aggressive":
-            shoot = self.trigger
+            shoot = True
             if nearest:
-                move = toward if distance > 145*self.bias else -toward.rotate(self.turn*30)
+                move = toward if distance > 110*self.bias else -toward*.4
         elif self.style == "Defensive":
-            if nearest:
-                move = (-toward if distance < 115 else -toward.rotate(self.turn*25)
-                        if distance < 190 else toward*.22 if distance > 240 else toward.rotate(self.turn*90))
             guard = (game.time % (2.6*self.bias) > .45 and game.shield > 22
                      and not game.broken)
-            shoot = distance < 255*self.bias and self.trigger
+            if nearest:
+                move = -toward if distance < 75 else toward*.32
+            shoot = distance < 255*self.bias
         elif self.style == "Evasive":
-            move = -toward.rotate(self.turn*52) if nearest and distance < 260 else game.aim.rotate(90)
+            move = -toward.rotate(self.turn*52) if nearest else game.aim.rotate(90)
             x, y = game.pos
             if min(x, s.WIDTH-x, y, s.HEIGHT-y) < 95:
                 move = (V(s.WIDTH/2, s.HEIGHT/2)-game.pos).normalize().rotate(self.turn*30)
-            shoot = distance < 460*self.bias and self.trigger
+            shoot = distance < 460*self.bias
         else:
             if game.pos.distance_to(self.home) > 8:
                 move = (self.home-game.pos) / (6*s.DT*s.SPEED)
-            if nearest and distance < 155:
-                move = -toward.rotate(self.turn*25)
-            shoot = distance < 365*self.bias and self.trigger
-        # All archetypes make a short evasive step when an attack is imminent.
-        if nearest and distance < 58 and not guard:
-            move = -toward.rotate(self.turn*18)
-            guard = game.shield >= 20 and not game.broken
-        # Reload away from danger or whenever automatic reload has started.
-        reload = (game.reload <= 1e-8 and game.ammo < s.MAGAZINE_SIZE
-                  and (game.ammo == 0 or not nearest or distance > 210))
-        return Controls(move, aim, shoot, guard, reload)
+            shoot = distance < 365*self.bias
+        return Controls(move, aim, shoot, guard)
 
 
 def main():

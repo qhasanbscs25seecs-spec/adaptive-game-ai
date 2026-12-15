@@ -28,7 +28,7 @@ def audio():
         pg.mixer.init(44100, -16, 2)
         sounds = {}
         for key, freq in dict(shot=770, grunt=210, brute=130, guard=490,
-                              hurt=95, wave=660, reload=390, **{"break": 320}).items():
+                              hurt=95, wave=660, **{"break": 320}).items():
             t = np.arange(4400 if key == "shot" else 9200)/44100
             wave = np.sin(2*np.pi*freq*t*(1-1.9*t))*np.exp(-22*t)
             sounds[key] = pg.sndarray.make_sound((np.column_stack([wave, wave])*4500)
@@ -82,9 +82,7 @@ class View:
         for name, point in events:
             if name in self.sounds:
                 self.sounds[name].play()
-            if name in ("wave", "reload"):
-                continue
-            if name == "reload":
+            if name == "wave":
                 continue
             color = COLORS[name]
             if name != "shot":
@@ -129,10 +127,6 @@ class View:
                 for i in range(3):
                     color = "#E0C8FF" if i < foe.hp else "#43325A"
                     pg.draw.rect(canvas, color, (foe.pos.x-13+i*9, y, 7, 3))
-        if g.reload > 0:
-            ratio = 1-g.reload/s.RELOAD_TIME
-            pg.draw.arc(canvas, s.GOLD, pg.Rect(g.pos.x-32,g.pos.y-32,64,64),
-                        -1.57, -1.57+6.283*ratio, 3)
         for bullet in g.bullets:
             length = min(34, (s.LIFETIME-bullet.life)*s.BULLET_SPEED)
             self.tracer(bullet.pos, bullet.velocity/s.BULLET_SPEED, length, s.BULLET_RADIUS)
@@ -184,16 +178,6 @@ class View:
         self.text(f"WAVE  {g.wave:02}", 550, y, 24, s.CYAN)
         pg.draw.line(canvas, "#394962", (646,y-10), (646,y+10))
         self.text(f"{int(g.time)//60:02}:{int(g.time)%60:02}", 732, y, 30, WHITE, "right")
-        ammo_y = 658 if g.pos.y > 620 else 90
-        if g.reload > 0:
-            self.text(f"RELOADING  {g.reload:0.1f}s", 34, ammo_y, 19, s.GOLD)
-        else:
-            self.text(f"AMMO  {g.ammo:02}/{s.MAGAZINE_SIZE}", 34, ammo_y, 19,
-                      s.GOLD if g.ammo <= 5 else LIGHT)
-            pg.draw.rect(canvas, "#233348", (174, ammo_y-5, 116, 9), border_radius=4)
-            if g.ammo:
-                pg.draw.rect(canvas, s.GOLD, (174, ammo_y-5,
-                              round(116*g.ammo/s.MAGAZINE_SIZE), 9), border_radius=4)
         y = 588 if g.pos.x>1050 and g.pos.y<105 else 39
         kills = sum(g.current[k]+g.total[k] for k in s.ENEMIES)
         self.text(f"{g.score:06}", 1248, y, 40, s.GOLD, "right")

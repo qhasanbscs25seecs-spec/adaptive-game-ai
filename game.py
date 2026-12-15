@@ -17,7 +17,6 @@ class Controls:
     aim: V
     shoot: bool = False
     guard: bool = False
-    reload: bool = False
 
 
 @dataclass
@@ -25,7 +24,6 @@ class Bullet:
     pos: V
     velocity: V
     life: float = s.LIFETIME
-    counted_shot: bool = True
 
 
 class Enemy:
@@ -56,7 +54,6 @@ class Game:
         self.fire = self.invulnerable = self.recharge = self.impact = 0
         self.ticks, self.wave, self.score = 0, 1, 0
         self.spawn_timer = self.ai.interval - s.WARNING
-        self.ammo, self.reload = s.MAGAZINE_SIZE, 0
         self.pending = []
         self.velocity = V()
         self.flank_index = 0
@@ -119,13 +116,6 @@ class Game:
             self.shield = min(s.SHIELD, self.shield+s.REGEN*regen_time)
             if self.shield >= s.SHIELD-1e-8:
                 self.shield, self.broken = s.SHIELD, False
-        if self.reload > 0:
-            self.reload = max(0, self.reload-s.DT)
-            if self.reload <= 1e-8:
-                # Clear any floating-point remainder so the next tick cannot refill twice.
-                self.reload = 0
-                self.ammo = s.MAGAZINE_SIZE
-                self.events.append(("reload", self.pos.copy()))
         self.block = controls.guard and not self.broken
         speed = s.SPEED * (s.GUARD_SPEED if self.block else 1)
         movement = controls.move
@@ -136,15 +126,12 @@ class Game:
         confine(self.pos, s.RADIUS)
         if controls.aim.length_squared():
             self.aim = controls.aim.normalize()
-        if controls.shoot and not self.block and self.reload <= 1e-8 and self.ammo > 0 and self.fire <= 1e-8:
+        if controls.shoot and not self.block and self.fire <= 1e-8:
             self.fire = s.FIRE_DELAY
             muzzle = self.pos + self.aim*s.RADIUS
             self.bullets.append(Bullet(muzzle, self.aim*s.BULLET_SPEED))
-            self.ammo -= 1
             self.events.append(("shot", muzzle.copy()))
             self.current["shots"] += 1
-            if self.ammo == 0:
-                self.reload = s.RELOAD_TIME
         self.velocity = self.velocity.lerp((self.pos-old)/s.DT, .12)
         return self.pos.distance_to(old)
 
@@ -178,8 +165,7 @@ class Game:
                     self.enemies.remove(target)
             elif (bullet.life <= 1e-8 or not 0 <= bullet.pos.x <= s.WIDTH
                   or not 0 <= bullet.pos.y <= s.HEIGHT):
-                if bullet.counted_shot:
-                    self.current["misses"] += 1
+                self.current["misses"] += 1
             else:
                 live.append(bullet)
         self.bullets = live
@@ -265,8 +251,7 @@ class Game:
                         wave=self.wave, cluster=ai.cluster, predicted=ai.raw, style=ai.style,
                         interval=ai.interval, speed=ai.speed, brute=ai.brute, grunt=1-ai.brute,
                         spread=ai.diversity, pressure=ai.skill, reason=ai.reason,
-                        model_loaded=ai.model is not None, in_flight=len(self.bullets),
-                        ammo=self.ammo, reload_remaining=self.reload)
+                        model_loaded=ai.model is not None, in_flight=len(self.bullets))
             append("windows", {**info, **self.last})
             if self.rolling:
                 append("rolling", {**info, **self.rolling})
@@ -274,8 +259,6 @@ class Game:
     def step(self, controls):
         if not self.hp or self.finished:
             return
-        if controls.reload and self.reload <= 1e-8 and self.ammo < s.MAGAZINE_SIZE:
-            self.reload = s.RELOAD_TIME
         self.events.clear()
         self.ticks += 1
         traveled = self.player_step(controls)
@@ -297,6 +280,5 @@ class Game:
         if self.logging:
             append("sessions", dict(**self.meta, **stats, score=self.score, wave=self.wave,
                                     hp=self.hp, shield=self.shield, dominant=self.dominant,
-                                    termination=reason, in_flight=len(self.bullets),
-                                    ammo=self.ammo, reload_remaining=self.reload))
+                                    termination=reason, in_flight=len(self.bullets)))
         self.finished = True
