@@ -3,7 +3,8 @@
 **Artificial Intelligence Semester Project** · NUST SEECS · December 2026  
 **Instructor** Dr. Sohail Iqbal  
 **Team** Abdullah Hammad (553063) and Qarib Hasan (543318)
-**YouTube Video: **https://youtu.be/D-4op4DpvvQ
+
+**YouTube Video**: https://youtu.be/D-4op4DpvvQ
 
 *Adaptive Arena* is a top-down survival shooter built in Python with pygame-ce. We use it to compare three ways of controlling difficulty in the same game. One follows a fixed schedule, one responds to recent performance, and one also uses k-means clustering to recognise how the player is playing.
 
@@ -318,7 +319,7 @@ In Mode C, the camping bot with seed `20005` received an **Aggressive** predicti
 
 ## 9. Team contributions
 
-**Abdullah Hammad: **Project idea, initial game design, core gameplay mechanics and loop, graphics, and documentation.
+**Abdullah Hammad**: Project idea, initial game design, core gameplay mechanics and loop, graphics, and documentation.
 **Qarib Hasan:** AI implementation, including k-means. Bots implementation for testing, and implementing graphing for final results.
 
 ## 10. Credits and references
